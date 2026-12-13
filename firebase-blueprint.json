@@ -1,0 +1,243 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Simon Wallet registered user profile and referral identity",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "Verified Google account email" },
+        "referralCode": { "type": "string", "description": "Unique referral code assigned to the user" },
+        "referredByCode": { "type": "string", "description": "Optional referral code used at signup" },
+        "language": { "type": "string", "enum": ["ar", "en"], "description": "Preferred app UI language" },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended", "deletion_requested"], "description": "Account lifecycle status" },
+        "deletionRequestedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when user requested account deletion" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["userId", "displayName", "email", "referralCode", "language", "accountStatus", "createdAt", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized Simon Wallet administrator record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "grantedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "createdAt"]
+    },
+    "ReferralCodeLookup": {
+      "title": "ReferralCodeLookup",
+      "description": "Public non-PII mapping from referral code to owner UID",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "ownerId", "active", "createdAt"]
+    },
+    "PointsBalance": {
+      "title": "PointsBalance",
+      "description": "Server-controlled user points ledger summary",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "currentBalance": { "type": "integer" },
+        "totalEarned": { "type": "integer" },
+        "adsEarned": { "type": "integer" },
+        "tasksEarned": { "type": "integer" },
+        "referralsEarned": { "type": "integer" },
+        "totalRedeemed": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "currentBalance", "totalEarned", "adsEarned", "tasksEarned", "referralsEarned", "totalRedeemed", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Verified ledger entry for points earned or redeemed",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["ad_reward", "task_reward", "referral_reward", "redemption_debit", "admin_adjustment"] },
+        "amount": { "type": "integer" },
+        "sourceId": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["verified", "rejected"] },
+        "verificationMethod": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "amount", "sourceId", "description", "status", "verificationMethod", "createdAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Configurable earning task managed by administrators",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["watch_ad", "simple", "daily", "referral"] },
+        "rewardPoints": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "repeatableDaily": { "type": "boolean" },
+        "actionHint": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "category", "rewardPoints", "active", "repeatableDaily", "createdAt", "updatedAt"]
+    },
+    "Advertisement": {
+      "title": "Advertisement",
+      "description": "Rewarded video ad placement linked to Google AdMob",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "adUnitId": { "type": "string" },
+        "rewardPoints": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "oneTimePerDay": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "adUnitId", "rewardPoints", "active", "oneTimePerDay", "createdAt", "updatedAt"]
+    },
+    "AdClaim": {
+      "title": "AdClaim",
+      "description": "AdMob rewarded ad completion claim pending server/admin verification",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "adId": { "type": "string" },
+        "adUnitId": { "type": "string" },
+        "requestedPoints": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending_verification", "verified", "rejected"] },
+        "claimNonce": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "adId", "adUnitId", "requestedPoints", "status", "claimNonce", "createdAt", "updatedAt"]
+    },
+    "TaskClaim": {
+      "title": "TaskClaim",
+      "description": "Task completion submission pending verification",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "taskId": { "type": "string" },
+        "taskTitle": { "type": "string" },
+        "requestedPoints": { "type": "integer" },
+        "proofNote": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending_verification", "verified", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "taskId", "taskTitle", "requestedPoints", "proofNote", "status", "createdAt", "updatedAt"]
+    },
+    "Reward": {
+      "title": "Reward",
+      "description": "Configurable reward item redeemable with points",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "requiredPoints": { "type": "integer" },
+        "madValueLabel": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "requiredPoints", "madValueLabel", "paymentMethod", "active", "createdAt", "updatedAt"]
+    },
+    "RedemptionRequest": {
+      "title": "RedemptionRequest",
+      "description": "User reward redemption request reviewed by administrators",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "rewardId": { "type": "string" },
+        "rewardTitle": { "type": "string" },
+        "pointsCost": { "type": "integer" },
+        "madValueLabel": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "destinationInfo": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "fulfilled", "rejected"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "rewardId", "rewardTitle", "pointsCost", "madValueLabel", "paymentMethod", "destinationInfo", "status", "createdAt", "updatedAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Unique referral relationship record verified before points are awarded",
+      "type": "object",
+      "properties": {
+        "referrerId": { "type": "string" },
+        "referredUserId": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "rewardPoints": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending_verification", "verified", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerId", "referredUserId", "referralCode", "rewardPoints", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Registered user profiles and preferences"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Authorized admin accounts"
+    },
+    "/referral_codes/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCodeLookup" },
+      "description": "Non-PII referral code ownership lookup"
+    },
+    "/points_balances/{userId}": {
+      "schema": { "$ref": "#/entities/PointsBalance" },
+      "description": "Server-managed user points balances"
+    },
+    "/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Verified point ledger transactions"
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Earning tasks configured by admin"
+    },
+    "/advertisements/{adId}": {
+      "schema": { "$ref": "#/entities/Advertisement" },
+      "description": "Rewarded video ad placements"
+    },
+    "/ad_claims/{claimId}": {
+      "schema": { "$ref": "#/entities/AdClaim" },
+      "description": "Rewarded ad completion claims keyed per user and ad"
+    },
+    "/task_claims/{claimId}": {
+      "schema": { "$ref": "#/entities/TaskClaim" },
+      "description": "Task completion claims keyed per user and task"
+    },
+    "/rewards/{rewardId}": {
+      "schema": { "$ref": "#/entities/Reward" },
+      "description": "Configurable rewards catalog"
+    },
+    "/redemption_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/RedemptionRequest" },
+      "description": "User reward redemption requests"
+    },
+    "/referral_records/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Unique per-referred-user referral tracking"
+    }
+  }
+}

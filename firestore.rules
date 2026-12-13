@@ -1,0 +1,384 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdminEmail() {
+      return isSignedIn() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true &&
+        'email' in request.auth.token &&
+        request.auth.token.email == 'fakirmohammed541@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isAdminEmail() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 32 &&
+             (!('referredByCode' in data) || (data.referredByCode is string && data.referredByCode.size() <= 32)) &&
+             data.language in ['ar', 'en'] &&
+             data.accountStatus in ['active', 'suspended', 'deletion_requested'] &&
+             (!('deletionRequestedAt' in data) || (data.deletionRequestedAt is timestamp && data.deletionRequestedAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminMember(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             (!('grantedBy' in data) || (data.grantedBy is string && data.grantedBy.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidReferralCode(data) {
+      return data.code is string && data.code.size() >= 4 && data.code.size() <= 32 &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidPointsBalance(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.currentBalance is int && data.currentBalance >= 0 &&
+             data.totalEarned is int && data.totalEarned >= 0 &&
+             data.adsEarned is int && data.adsEarned >= 0 &&
+             data.tasksEarned is int && data.tasksEarned >= 0 &&
+             data.referralsEarned is int && data.referralsEarned >= 0 &&
+             data.totalRedeemed is int && data.totalRedeemed >= 0 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.type in ['ad_reward', 'task_reward', 'referral_reward', 'redemption_debit', 'admin_adjustment'] &&
+             data.amount is int &&
+             data.sourceId is string && data.sourceId.size() >= 1 && data.sourceId.size() <= 128 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 240 &&
+             data.status in ['verified', 'rejected'] &&
+             data.verificationMethod is string && data.verificationMethod.size() >= 1 && data.verificationMethod.size() <= 64 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidTask(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() >= 2 && data.description.size() <= 400 &&
+             data.category in ['watch_ad', 'simple', 'daily', 'referral'] &&
+             data.rewardPoints is int && data.rewardPoints > 0 && data.rewardPoints <= 100000 &&
+             data.active is bool &&
+             data.repeatableDaily is bool &&
+             (!('actionHint' in data) || (data.actionHint is string && data.actionHint.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdvertisement(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() >= 2 && data.description.size() <= 300 &&
+             data.adUnitId is string && data.adUnitId.size() >= 10 && data.adUnitId.size() <= 100 &&
+             data.rewardPoints is int && data.rewardPoints > 0 && data.rewardPoints <= 50000 &&
+             data.active is bool &&
+             data.oneTimePerDay is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdClaim(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.adId is string && data.adId.size() >= 1 && data.adId.size() <= 128 &&
+             data.adUnitId is string && data.adUnitId.size() >= 10 && data.adUnitId.size() <= 100 &&
+             data.requestedPoints is int && data.requestedPoints > 0 && data.requestedPoints <= 50000 &&
+             data.status in ['pending_verification', 'verified', 'rejected'] &&
+             data.claimNonce is string && data.claimNonce.size() >= 8 && data.claimNonce.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTaskClaim(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.taskId is string && data.taskId.size() >= 1 && data.taskId.size() <= 128 &&
+             data.taskTitle is string && data.taskTitle.size() >= 1 && data.taskTitle.size() <= 120 &&
+             data.requestedPoints is int && data.requestedPoints > 0 && data.requestedPoints <= 100000 &&
+             data.proofNote is string && data.proofNote.size() <= 300 &&
+             data.status in ['pending_verification', 'verified', 'rejected'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReward(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() >= 2 && data.description.size() <= 300 &&
+             data.requiredPoints is int && data.requiredPoints > 0 && data.requiredPoints <= 10000000 &&
+             data.madValueLabel is string && data.madValueLabel.size() >= 1 && data.madValueLabel.size() <= 64 &&
+             data.paymentMethod is string && data.paymentMethod.size() >= 2 && data.paymentMethod.size() <= 80 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRedemptionRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.rewardId is string && data.rewardId.size() >= 1 && data.rewardId.size() <= 128 &&
+             data.rewardTitle is string && data.rewardTitle.size() >= 2 && data.rewardTitle.size() <= 100 &&
+             data.pointsCost is int && data.pointsCost > 0 && data.pointsCost <= 10000000 &&
+             data.madValueLabel is string && data.madValueLabel.size() >= 1 && data.madValueLabel.size() <= 64 &&
+             data.paymentMethod is string && data.paymentMethod.size() >= 2 && data.paymentMethod.size() <= 80 &&
+             data.destinationInfo is string && data.destinationInfo.size() >= 3 && data.destinationInfo.size() <= 160 &&
+             data.status in ['pending', 'approved', 'fulfilled', 'rejected'] &&
+             (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReferralRecord(data) {
+      return data.referrerId is string && data.referrerId.size() >= 1 && data.referrerId.size() <= 128 &&
+             data.referredUserId is string && data.referredUserId.size() >= 1 && data.referredUserId.size() <= 128 &&
+             data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 32 &&
+             data.rewardPoints is int && data.rewardPoints >= 0 && data.rewardPoints <= 50000 &&
+             data.status in ['pending_verification', 'verified', 'rejected'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Admins
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdminEmail();
+      allow create: if isAdmin() && isValidId(adminUid) && isValidAdminMember(incoming()) &&
+                       incoming().userId == adminUid &&
+                       incoming().keys().hasAll(['userId', 'email', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'grantedBy', 'createdAt']);
+      allow update, delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // 2. Users (PII isolated to owner & admin)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdminEmail();
+      allow create: if isSignedIn() && isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUser(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().accountStatus == 'active' &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'referralCode', 'language', 'accountStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'referralCode', 'referredByCode', 'language', 'accountStatus', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(userId) && isValidUser(incoming()) && (
+        isAdmin() ||
+        (
+          request.auth.uid == userId &&
+          incoming().userId == existing().userId &&
+          incoming().email == existing().email &&
+          incoming().referralCode == existing().referralCode &&
+          incoming().createdAt == existing().createdAt &&
+          existing().accountStatus != 'suspended' &&
+          (incoming().accountStatus == existing().accountStatus || incoming().accountStatus == 'deletion_requested') &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'language', 'referredByCode', 'accountStatus', 'deletionRequestedAt', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 3. Referral Code Lookup (Non-PII)
+    match /referral_codes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if isAdminEmail();
+      allow create: if isSignedIn() && isValidId(code) &&
+                       isValidReferralCode(incoming()) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().code == code &&
+                       incoming().active == true &&
+                       incoming().keys().hasAll(['code', 'ownerId', 'active', 'createdAt']) &&
+                       incoming().keys().hasOnly(['code', 'ownerId', 'active', 'createdAt']);
+      allow update, delete: if isAdmin() && isValidId(code);
+    }
+
+    // 4. Points Balances (Users CANNOT modify their own balance; only 0-init on create or admin/server update)
+    match /points_balances/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdminEmail();
+      allow create: if isSignedIn() && isValidId(userId) && isValidPointsBalance(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'currentBalance', 'totalEarned', 'adsEarned', 'tasksEarned', 'referralsEarned', 'totalRedeemed', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'currentBalance', 'totalEarned', 'adsEarned', 'tasksEarned', 'referralsEarned', 'totalRedeemed', 'updatedAt']) && (
+        isAdmin() ||
+        (
+          request.auth.uid == userId &&
+          incoming().userId == request.auth.uid &&
+          incoming().currentBalance == 0 &&
+          incoming().totalEarned == 0 &&
+          incoming().adsEarned == 0 &&
+          incoming().tasksEarned == 0 &&
+          incoming().referralsEarned == 0 &&
+          incoming().totalRedeemed == 0
+        )
+      );
+      allow update: if isAdmin() && isValidId(userId) && isValidPointsBalance(incoming()) &&
+                       incoming().userId == existing().userId;
+      allow delete: if false;
+    }
+
+    // 5. Transactions (Read by owner or admin; write strictly by admin / server)
+    match /transactions/{transactionId} {
+      allow get: if isSignedIn() && isValidId(transactionId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdminEmail());
+      allow create: if isAdmin() && isValidId(transactionId) && isValidTransaction(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'type', 'amount', 'sourceId', 'description', 'status', 'verificationMethod', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'type', 'amount', 'sourceId', 'description', 'status', 'verificationMethod', 'createdAt']);
+      allow update, delete: if isAdmin() && isValidId(transactionId);
+    }
+
+    // 6. Tasks (Catalog readable when active or by admin; managed by admin)
+    match /tasks/{taskId} {
+      allow get: if isSignedIn() && isValidId(taskId);
+      allow list: if isSignedIn() && (existing().active == true || isAdminEmail());
+      allow create: if isAdmin() && isValidId(taskId) && isValidTask(incoming()) &&
+                       incoming().keys().hasAll(['title', 'description', 'category', 'rewardPoints', 'active', 'repeatableDaily', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'description', 'category', 'rewardPoints', 'active', 'repeatableDaily', 'actionHint', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(taskId) && isValidTask(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(taskId);
+    }
+
+    // 7. Advertisements (Catalog readable when active or by admin; managed by admin)
+    match /advertisements/{adId} {
+      allow get: if isSignedIn() && isValidId(adId);
+      allow list: if isSignedIn() && (existing().active == true || isAdminEmail());
+      allow create: if isAdmin() && isValidId(adId) && isValidAdvertisement(incoming()) &&
+                       incoming().keys().hasAll(['title', 'description', 'adUnitId', 'rewardPoints', 'active', 'oneTimePerDay', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'description', 'adUnitId', 'rewardPoints', 'active', 'oneTimePerDay', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(adId) && isValidAdvertisement(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(adId);
+    }
+
+    // 8. Ad Claims (Deterministic ID prevents duplicate ad reward claims)
+    match /ad_claims/{claimId} {
+      allow get: if isSignedIn() && isValidId(claimId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdminEmail());
+      allow create: if isSignedIn() && isValidId(claimId) && isValidAdClaim(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       claimId.matches('^' + request.auth.uid + '_[a-zA-Z0-9_\\-]+$') &&
+                       incoming().status == 'pending_verification' &&
+                       incoming().keys().hasAll(['userId', 'adId', 'adUnitId', 'requestedPoints', 'status', 'claimNonce', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'adId', 'adUnitId', 'requestedPoints', 'status', 'claimNonce', 'createdAt', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/advertisements/$(incoming().adId)) &&
+                       get(/databases/$(database)/documents/advertisements/$(incoming().adId)).data.active == true &&
+                       incoming().requestedPoints == get(/databases/$(database)/documents/advertisements/$(incoming().adId)).data.rewardPoints;
+      allow update: if isAdmin() && isValidId(claimId) && isValidAdClaim(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().adId == existing().adId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status == 'pending_verification';
+      allow delete: if isAdmin() && isValidId(claimId);
+    }
+
+    // 9. Task Claims (Deterministic ID prevents duplicate task claims)
+    match /task_claims/{claimId} {
+      allow get: if isSignedIn() && isValidId(claimId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdminEmail());
+      allow create: if isSignedIn() && isValidId(claimId) && isValidTaskClaim(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       claimId.matches('^' + request.auth.uid + '_[a-zA-Z0-9_\\-]+$') &&
+                       incoming().status == 'pending_verification' &&
+                       incoming().keys().hasAll(['userId', 'taskId', 'taskTitle', 'requestedPoints', 'proofNote', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'taskId', 'taskTitle', 'requestedPoints', 'proofNote', 'status', 'createdAt', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/tasks/$(incoming().taskId)) &&
+                       get(/databases/$(database)/documents/tasks/$(incoming().taskId)).data.active == true &&
+                       incoming().requestedPoints == get(/databases/$(database)/documents/tasks/$(incoming().taskId)).data.rewardPoints;
+      allow update: if isAdmin() && isValidId(claimId) && isValidTaskClaim(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().taskId == existing().taskId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status == 'pending_verification';
+      allow delete: if isAdmin() && isValidId(claimId);
+    }
+
+    // 10. Rewards Catalog (Configurable by admin)
+    match /rewards/{rewardId} {
+      allow get: if isSignedIn() && isValidId(rewardId);
+      allow list: if isSignedIn() && (existing().active == true || isAdminEmail());
+      allow create: if isAdmin() && isValidId(rewardId) && isValidReward(incoming()) &&
+                       incoming().keys().hasAll(['title', 'description', 'requiredPoints', 'madValueLabel', 'paymentMethod', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'description', 'requiredPoints', 'madValueLabel', 'paymentMethod', 'active', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(rewardId) && isValidReward(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(rewardId);
+    }
+
+    // 11. Redemption Requests (Validates active reward, exact points cost, and sufficient balance)
+    match /redemption_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdminEmail());
+      allow create: if isSignedIn() && isValidId(requestId) && isValidRedemptionRequest(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       incoming().keys().hasAll(['userId', 'rewardId', 'rewardTitle', 'pointsCost', 'madValueLabel', 'paymentMethod', 'destinationInfo', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'rewardId', 'rewardTitle', 'pointsCost', 'madValueLabel', 'paymentMethod', 'destinationInfo', 'status', 'adminNote', 'createdAt', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/rewards/$(incoming().rewardId)) &&
+                       get(/databases/$(database)/documents/rewards/$(incoming().rewardId)).data.active == true &&
+                       incoming().pointsCost == get(/databases/$(database)/documents/rewards/$(incoming().rewardId)).data.requiredPoints &&
+                       get(/databases/$(database)/documents/points_balances/$(request.auth.uid)).data.currentBalance >= incoming().pointsCost;
+      allow update: if isAdmin() && isValidId(requestId) && isValidRedemptionRequest(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().rewardId == existing().rewardId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status != 'fulfilled' &&
+                       existing().status != 'rejected';
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // 12. Referral Records (One record per referred user; prevents duplicate and self-referrals)
+    match /referral_records/{referralId} {
+      allow get: if isSignedIn() && isValidId(referralId) &&
+                    (existing().referrerId == request.auth.uid || existing().referredUserId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+                    (existing().referrerId == request.auth.uid || existing().referredUserId == request.auth.uid || isAdminEmail());
+      allow create: if isSignedIn() && isValidId(referralId) && isValidReferralRecord(incoming()) &&
+                       referralId == request.auth.uid &&
+                       incoming().referredUserId == request.auth.uid &&
+                       incoming().referrerId != request.auth.uid &&
+                       incoming().status == 'pending_verification' &&
+                       incoming().keys().hasAll(['referrerId', 'referredUserId', 'referralCode', 'rewardPoints', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['referrerId', 'referredUserId', 'referralCode', 'rewardPoints', 'status', 'createdAt', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/referral_codes/$(incoming().referralCode)) &&
+                       get(/databases/$(database)/documents/referral_codes/$(incoming().referralCode)).data.active == true &&
+                       get(/databases/$(database)/documents/referral_codes/$(incoming().referralCode)).data.ownerId == incoming().referrerId;
+      allow update: if isAdmin() && isValidId(referralId) && isValidReferralRecord(incoming()) &&
+                       incoming().referrerId == existing().referrerId &&
+                       incoming().referredUserId == existing().referredUserId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status == 'pending_verification';
+      allow delete: if isAdmin() && isValidId(referralId);
+    }
+  }
+}

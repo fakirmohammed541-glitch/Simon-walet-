@@ -1,0 +1,6 @@
+{
+  "name": "Simon Wallet",
+  "description": "تطبيق مكافآت عربي لجمع النقاط من المهام ومشاهدة الإعلانات واستبدال المكافآت",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
