@@ -288,7 +288,7 @@ val ArabicStrings = AppStrings(
     dataRetainedBody = "• سجلات التحقق المالي وطلبات الاستبدال المنفذة وسجلات منع الاحتيال تُحفظ بشكل آمن ومؤقت لمدة تصل إلى 90 يوماً للامتثال القانوني والمحاسبي ثم تُزال أو تُخفى هويتها بالكامل.",
     requestDeletionInAppBtn = "تسجيل طلب حذف الحساب",
     sendDeletionEmailBtn = "طلب الحذف عبر البريد الإلكتروني",
-    supportEmailAddress = "privacy@simonwallet.ma"
+    supportEmailAddress = "fakirmohammed541@gmail.com"
 )
 
 val EnglishStrings = AppStrings(
@@ -426,5 +426,5 @@ val EnglishStrings = AppStrings(
     dataRetainedBody = "• Verified audit logs, fulfilled redemption records, and anti-fraud records may be retained securely for up to 90 days for legal and accounting compliance before full anonymization.",
     requestDeletionInAppBtn = "Request Account Deletion",
     sendDeletionEmailBtn = "Email Deletion Request",
-    supportEmailAddress = "privacy@simonwallet.ma"
+    supportEmailAddress = "fakirmohammed541@gmail.com"
 )
