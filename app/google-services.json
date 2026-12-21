@@ -1,0 +1,92 @@
+{
+  "project_info": {
+    "project_number": "943845035679",
+    "project_id": "gen-lang-client-0653998105",
+    "storage_bucket": "gen-lang-client-0653998105.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:943845035679:android:87003e603475878e5d5caa",
+        "android_client_info": {
+          "package_name": "com.aistudio.simonwallet.kmpzqx"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "943845035679-btd711bstgjso8nng2cc0o98i7ht122g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.simonwallet.kmpzqx",
+            "certificate_hash": "1db60d4ce116dcaf4ea9f8a99d2d2061ab14809c"
+          }
+        },
+        {
+          "client_id": "943845035679-n1dafnqrmjb8ein7v8gd34uc93gcao89.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.simonwallet.kmpzqx",
+            "certificate_hash": "08d0c5604e28046260596a2c7128a01c70ac3fa1"
+          }
+        },
+        {
+          "client_id": "943845035679-uf99qd6rjorq30ls8nqijljkimk243mb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBkF_icPrqtNG_u5pQRFj2W_gBBJnQlFsc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "943845035679-uf99qd6rjorq30ls8nqijljkimk243mb.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:943845035679:android:b620dc451b0064d85d5caa",
+        "android_client_info": {
+          "package_name": "com.aistudio.simonwallet.krmxvp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "943845035679-bh62s95mrfq6qejuqbmueiqkr4ueuodi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.simonwallet.krmxvp",
+            "certificate_hash": "cb31f3447e94933520002b7216a3d6262f684f9e"
+          }
+        },
+        {
+          "client_id": "943845035679-uf99qd6rjorq30ls8nqijljkimk243mb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBkF_icPrqtNG_u5pQRFj2W_gBBJnQlFsc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "943845035679-uf99qd6rjorq30ls8nqijljkimk243mb.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
