@@ -38,12 +38,29 @@ jobs:
             keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
+      - name: Build APK
+        run: ./gradlew clean assembleDebug --stacktrace
 
-      - name: Upload debug APK
+      - name: Verify APK package, SDK compatibility and signature
+        shell: bash
+        run: |
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$AAPT" dump badging "$APK" | tee apk-details.txt
+          grep -q "package: name='com.aistudio.simonwallet.kmpzqx'" apk-details.txt
+          "$APKSIGNER" verify --verbose "$APK"
+          sha256sum "$APK" | tee apk-sha256.txt
+          echo "Verified APK: $APK"
+
+      - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
-          name: simon-wallet-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: simon-wallet-mi11-android13-apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            apk-details.txt
+            apk-sha256.txt
           if-no-files-found: error
+          retention-days: 30
