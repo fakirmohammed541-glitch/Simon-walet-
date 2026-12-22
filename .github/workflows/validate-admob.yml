@@ -36,10 +36,18 @@ jobs:
             -keysize 2048 \
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
-      - name: Build debug APK and run unit tests
+      - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug testDebugUnitTest --stacktrace
+          ./gradlew assembleDebug --stacktrace
+      - name: Upload debug APK for device testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: simon-wallet-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
 
   functions:
     runs-on: ubuntu-latest
