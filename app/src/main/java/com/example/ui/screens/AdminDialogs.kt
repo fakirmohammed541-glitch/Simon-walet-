@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.ads.RewardedAdManager
 import com.example.data.model.AdvertisementItem
 import com.example.data.model.RewardItem
 import com.example.data.model.TaskItem
@@ -146,7 +145,7 @@ fun AdEditorDialog(
     var title by remember { mutableStateOf(initial?.title.orEmpty()) }
     var description by remember { mutableStateOf(initial?.description.orEmpty()) }
     var adUnitId by remember {
-        mutableStateOf(initial?.adUnitId ?: RewardedAdManager.TEST_REWARDED_AD_UNIT_ID)
+        mutableStateOf(initial?.adUnitId.orEmpty())
     }
     var pointsStr by remember { mutableStateOf(initial?.rewardPoints?.toString() ?: "25") }
     var active by remember { mutableStateOf(initial?.active ?: true) }
