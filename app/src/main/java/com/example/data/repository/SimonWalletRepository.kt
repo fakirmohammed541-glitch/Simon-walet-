@@ -303,7 +303,15 @@ class SimonWalletRepository(
         val path = "ad_claims/$claimId"
         return try {
             val docRef = db.collection("ad_claims").document(claimId)
-            if (docRef.get().await().exists()) {
+            val existing = docRef.get().await()
+            if (existing.exists()) {
+                val existingStatus = existing.getString("status")
+                val existingNonce = existing.getString("claimNonce")
+                if (existingStatus == "verified" ||
+                    (existingStatus == "pending_verification" && existingNonce == claimNonce)
+                ) {
+                    return Result.success(Unit)
+                }
                 return Result.failure(IllegalStateException("Already claimed for this advertisement"))
             }
             val payload = mapOf(
