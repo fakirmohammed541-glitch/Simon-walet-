@@ -1112,7 +1112,7 @@ class SimonWalletRepository(
                 mapOf(
                     "title" to "إعلان الفيديو المكافئ الرئيسي",
                     "description" to "شاهد إعلان Google AdMob بالكامل للحصول على مكافأة النقاط",
-                    "adUnitId" to "ca-app-pub-3940256099942544/5224354917",
+                    "adUnitId" to "ca-app-pub-9021093445925647/2551666080",
                     "rewardPoints" to 25L,
                     "active" to true,
                     "oneTimePerDay" to true,
