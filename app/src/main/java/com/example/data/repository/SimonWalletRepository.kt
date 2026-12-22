@@ -1106,22 +1106,6 @@ class SimonWalletRepository(
     suspend fun seedStarterCatalogAdmin(): Result<Unit> {
         return try {
             val batch = db.batch()
-            val adRef = db.collection("advertisements").document("admob_rewarded_main")
-            batch.set(
-                adRef,
-                mapOf(
-                    "title" to "إعلان الفيديو المكافئ الرئيسي",
-                    "description" to "شاهد إعلان Google AdMob بالكامل للحصول على مكافأة النقاط",
-                    "adUnitId" to "ca-app-pub-9021093445925647/2551666080",
-                    "rewardPoints" to 25L,
-                    "active" to true,
-                    "oneTimePerDay" to true,
-                    "createdAt" to FieldValue.serverTimestamp(),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                ),
-                SetOptions.merge()
-            )
-
             val taskDaily = db.collection("tasks").document("task_daily_checkin")
             batch.set(
                 taskDaily,
