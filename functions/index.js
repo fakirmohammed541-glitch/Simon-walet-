@@ -124,6 +124,7 @@ exports.admobSsvCallback = onRequest(
         const adSnapshot = await transaction.get(adRef);
         const claimSnapshot = await transaction.get(claimRef);
         const ledgerSnapshot = await transaction.get(ledgerRef);
+        const balanceSnapshot = await transaction.get(balanceRef);
 
         if (ledgerSnapshot.exists || (claimSnapshot.exists && claimSnapshot.get("status") === "verified")) {
           return; // Idempotent: AdMob may retry the same callback.
@@ -185,17 +186,25 @@ exports.admobSsvCallback = onRequest(
           { merge: true }
         );
 
-        transaction.set(
-          balanceRef,
-          {
-            userId,
+        if (balanceSnapshot.exists) {
+          transaction.update(balanceRef, {
             currentBalance: FieldValue.increment(rewardPoints),
             totalEarned: FieldValue.increment(rewardPoints),
             adsEarned: FieldValue.increment(rewardPoints),
             updatedAt: FieldValue.serverTimestamp(),
-          },
-          { merge: true }
-        );
+          });
+        } else {
+          transaction.create(balanceRef, {
+            userId,
+            currentBalance: rewardPoints,
+            totalEarned: rewardPoints,
+            adsEarned: rewardPoints,
+            tasksEarned: 0,
+            referralsEarned: 0,
+            totalRedeemed: 0,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        }
 
         transaction.create(ledgerRef, {
           userId,
