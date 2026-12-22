@@ -51,7 +51,11 @@ class RewardedAdManager(private val appContext: Context) {
         val nonce = UUID.randomUUID().toString().replace("-", "").take(16)
         onStateChanged(AdLoadState.Loading)
 
-        val effectiveUnitId = adUnitId.ifBlank { TEST_REWARDED_AD_UNIT_ID }
+        val effectiveUnitId = adUnitId.trim()
+        if (effectiveUnitId.isBlank()) {
+            onStateChanged(AdLoadState.Error("معرّف الإعلان غير موجود في Firebase"))
+            return nonce
+        }
         val adRequest = AdRequest.Builder().build()
 
         RewardedAd.load(
@@ -114,6 +118,5 @@ class RewardedAdManager(private val appContext: Context) {
 
     companion object {
         private const val TAG = "RewardedAdManager"
-        const val TEST_REWARDED_AD_UNIT_ID = "ca-app-pub-9021093445925647/2551666080"
     }
 }
