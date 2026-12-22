@@ -290,7 +290,8 @@ fun WatchVideosScreen(
                                         val nonce = adManager.loadRewardedAd(
                                             adUnitId = ad.adUnitId,
                                             userId = currentUserId,
-                                            adPlacementId = ad.id
+                                            adPlacementId = ad.id,
+                                            claimDocumentId = expectedClaimId
                                         ) { newState ->
                                             adState = newState
                                             when (newState) {
