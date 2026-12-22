@@ -114,6 +114,6 @@ class RewardedAdManager(private val appContext: Context) {
 
     companion object {
         private const val TAG = "RewardedAdManager"
-        const val TEST_REWARDED_AD_UNIT_ID = "ca-app-pub-9021093445925647/2551666080"
+        const val TEST_REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
     }
 }
