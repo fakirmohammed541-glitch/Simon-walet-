@@ -45,6 +45,7 @@ class RewardedAdManager(private val appContext: Context) {
         adUnitId: String,
         userId: String,
         adPlacementId: String,
+        claimDocumentId: String,
         onStateChanged: (AdLoadState) -> Unit
     ): String {
         initializeIfNeeded()
@@ -66,7 +67,7 @@ class RewardedAdManager(private val appContext: Context) {
                 override fun onAdLoaded(ad: RewardedAd) {
                     val ssvOptions = ServerSideVerificationOptions.Builder()
                         .setUserId(userId)
-                        .setCustomData("$adPlacementId:$nonce")
+                        .setCustomData("$adPlacementId:$nonce:$claimDocumentId")
                         .build()
                     ad.setServerSideVerificationOptions(ssvOptions)
                     rewardedAd = ad
