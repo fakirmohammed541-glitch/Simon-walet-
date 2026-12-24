@@ -3,6 +3,7 @@ package com.example.ads
 import android.app.Activity
 import android.content.Context
 import android.util.Log
+import com.example.BuildConfig
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -52,7 +53,13 @@ class RewardedAdManager(private val appContext: Context) {
         val nonce = UUID.randomUUID().toString().replace("-", "").take(16)
         onStateChanged(AdLoadState.Loading)
 
-        val effectiveUnitId = adUnitId.trim()
+        // Debug builds use Google's official rewarded test unit. Release builds
+        // always keep the production unit ID supplied by Firebase.
+        val effectiveUnitId = if (BuildConfig.DEBUG) {
+            TEST_REWARDED_AD_UNIT_ID
+        } else {
+            adUnitId.trim()
+        }
         if (effectiveUnitId.isBlank()) {
             onStateChanged(AdLoadState.Error("معرّف الإعلان غير موجود في Firebase"))
             return nonce
@@ -119,5 +126,7 @@ class RewardedAdManager(private val appContext: Context) {
 
     companion object {
         private const val TAG = "RewardedAdManager"
+        private const val TEST_REWARDED_AD_UNIT_ID =
+            "ca-app-pub-3940256099942544/5224354917"
     }
 }
