@@ -33,15 +33,50 @@ function jsonResponse(status, message) {
 function getParam(params, name) {
   return params.get(name);
 }
+function derEcdsaToRaw(signature) {
+  // AdMob sends an ASN.1 DER ECDSA signature; WebCrypto expects r || s.
+  let offset = 0;
+  if (signature[offset++] !== 0x30) throw new Error("Invalid ECDSA signature sequence");
+  let sequenceLength = signature[offset++];
+  if (sequenceLength & 0x80) {
+    const count = sequenceLength & 0x7f;
+    if (count < 1 || count > 2) throw new Error("Invalid ECDSA signature length");
+    sequenceLength = 0;
+    for (let i = 0; i < count; i++) sequenceLength = (sequenceLength << 8) | signature[offset++];
+  }
+  if (offset + sequenceLength !== signature.length) throw new Error("Invalid ECDSA signature size");
+  function readInteger() {
+    if (signature[offset++] !== 0x02) throw new Error("Invalid ECDSA integer");
+    const length = signature[offset++];
+    const value = signature.slice(offset, offset + length);
+    offset += length;
+    let first = 0;
+    while (first < value.length - 1 && value[first] === 0) first++;
+    const magnitude = value.slice(first);
+    if (magnitude.length > 32) throw new Error("ECDSA integer is too large");
+    const padded = new Uint8Array(32);
+    padded.set(magnitude, 32 - magnitude.length);
+    return padded;
+  }
+  const r = readInteger();
+  const s = readInteger();
+  if (offset !== signature.length) throw new Error("Unexpected ECDSA signature data");
+  const raw = new Uint8Array(64);
+  raw.set(r, 0);
+  raw.set(s, 32);
+  return raw;
+}
 async function verifySignature(rawQuery, signature, keyId, pem) {
   const marker = "&signature=";
   const index = rawQuery.indexOf(marker);
   if (index < 0 || !rawQuery.endsWith("&key_id=" + keyId)) return false;
   const payload = new TextEncoder().encode(rawQuery.slice(0, index));
   const key = await crypto.subtle.importKey(
-    "spki", pemBytes(pem), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
+    "spki", pemBytes(pem), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]
   );
-  return crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64urlBytes(signature), payload);
+  return crypto.subtle.verify(
+    { name: "ECDSA", hash: "SHA-256" }, key, derEcdsaToRaw(b64urlBytes(signature)), payload
+  );
 }
 async function getGoogleAccessToken(env) {
   if (cachedToken && Date.now() < cachedTokenExpiry - 60000) return cachedToken;
