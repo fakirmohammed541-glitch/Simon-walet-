@@ -18,6 +18,6 @@ Optional Worker variables:
 4. Confirm duplicate callback retries do not credit points twice.
 5. Keep the Firebase function deployed until the Worker has passed end-to-end tests. Do not point production AdMob traffic at an untested Worker.
 
-The Worker verifies the original query string before decoding callback fields, checks the signed user/placement/claim/nonce, checks the configured ad and ad-unit in Firestore, and uses a Firestore transaction with a create-only ledger document to make credits idempotent.
+The Worker verifies the original query string using AdMob's ECDSA/SHA-256 public key, checks the signed user/placement/claim/nonce, requires the app-created `pending_verification` claim to already exist, checks the configured ad and ad-unit in Firestore, and uses a Firestore transaction with a create-only ledger document to make credits idempotent.
 
 This is an initial migration candidate and must be tested against real AdMob callback samples and Firestore REST behavior before production use.
