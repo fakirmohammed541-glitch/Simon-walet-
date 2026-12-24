@@ -1,0 +1,6 @@
+name = "simon-wallet-admob-ssv"
+main = "worker.js"
+compatibility_date = "2026-12-24"
+
+[vars]
+GOOGLE_KEYS_URL = "https://gstatic.com/admob/reward/verifier-keys.json"
