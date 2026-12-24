@@ -194,15 +194,16 @@ async function creditReward(env, token, data) {
     const suffix = claimId.startsWith(expectedBase + "_") ? claimId.slice(expectedBase.length + 1) : "";
     const dailyId = /^\d{8}$/.test(suffix);
     if ((daily && !dailyId) || (!daily && claimId !== expectedBase)) throw new Error("Claim ID policy mismatch");
-    if (claimDoc) {
-      if (
-        docField(claimDoc, "userId") !== userId ||
-        docField(claimDoc, "adId") !== adId ||
-        docField(claimDoc, "claimNonce") !== nonce ||
-        docField(claimDoc, "adUnitId") !== configuredUnit ||
-        docField(claimDoc, "status") !== "pending_verification"
-      ) throw new Error("Claim does not match callback");
-    }
+    // The Android app must create this pending claim before showing the ad.
+    // Never mint a claim from an SSV callback alone.
+    if (!claimDoc) throw new Error("Pending ad claim does not exist");
+    if (
+      docField(claimDoc, "userId") !== userId ||
+      docField(claimDoc, "adId") !== adId ||
+      docField(claimDoc, "claimNonce") !== nonce ||
+      docField(claimDoc, "adUnitId") !== configuredUnit ||
+      docField(claimDoc, "status") !== "pending_verification"
+    ) throw new Error("Claim does not match callback");
     const configuredPoints = docField(adDoc, "rewardPoints");
     if (!Number.isSafeInteger(configuredPoints) || configuredPoints <= 0 || configuredPoints > 50000) {
       throw new Error("Invalid configured reward points");
@@ -217,7 +218,7 @@ async function creditReward(env, token, data) {
       update: { name: claimName, fields: fields(claimFields) },
       updateMask: { fieldPaths: Object.keys(claimFields) },
       updateTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }],
-      currentDocument: claimDoc ? { exists: true } : { exists: false }
+      currentDocument: { exists: true }
     });
     if (balanceDoc) {
       writes.push({
