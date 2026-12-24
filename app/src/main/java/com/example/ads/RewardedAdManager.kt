@@ -64,6 +64,7 @@ class RewardedAdManager(private val appContext: Context) {
             onStateChanged(AdLoadState.Error("معرّف الإعلان غير موجود في Firebase"))
             return nonce
         }
+        Log.i(TAG, "Rewarded ad unit selected: $effectiveUnitId (debug=${BuildConfig.DEBUG})")
         val adRequest = AdRequest.Builder().build()
 
         RewardedAd.load(
