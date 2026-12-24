@@ -360,7 +360,9 @@ service cloud.firestore {
     // 12. Referral Records (One record per referred user; prevents duplicate and self-referrals)
     match /referral_records/{referralId} {
       allow get: if isSignedIn() && isValidId(referralId) &&
-                    (existing().referrerId == request.auth.uid || existing().referredUserId == request.auth.uid || isAdmin());
+                    (request.auth.uid == referralId || isAdmin() ||
+                     (exists(/databases/$(database)/documents/referral_records/$(referralId)) &&
+                      get(/databases/$(database)/documents/referral_records/$(referralId)).data.referrerId == request.auth.uid));
       allow list: if isSignedIn() &&
                     (existing().referrerId == request.auth.uid || existing().referredUserId == request.auth.uid || isAdminEmail());
       allow create: if isSignedIn() && isValidId(referralId) && isValidReferralRecord(incoming()) &&
