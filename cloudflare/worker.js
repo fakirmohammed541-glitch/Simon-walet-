@@ -172,7 +172,6 @@ async function creditReward(env, token, data) {
     if (!Number.isSafeInteger(configuredPoints) || configuredPoints <= 0 || configuredPoints > 50000) {
       throw new Error("Invalid configured reward points");
     }
-    if (configuredPoints !== rewardPoints) throw new Error("Callback reward amount does not match configured points");
 
     const writes = [];
     const claimFields = {
