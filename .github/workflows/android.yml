@@ -1,4 +1,4 @@
-name: Build Simon Wallet Android APK
+name: Build Simon Wallet Debug Test APK
 
 on:
   push:
@@ -8,7 +8,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,54 +28,34 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Prepare stable upload keystore
-        env:
-          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+      - name: Create debug signing key
         run: |
-          if [ -z "$UPLOAD_KEYSTORE_BASE64" ]; then
-            echo "::error::Add the UPLOAD_KEYSTORE_BASE64 GitHub Actions secret first."
-            exit 1
-          fi
-          echo "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/my-upload-key.jks"
-          test -s "$RUNNER_TEMP/my-upload-key.jks"
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Build APK signed with the same stable key as the Play Store AAB
-        env:
-          KEYSTORE_PATH: ${{ runner.temp }}/my-upload-key.jks
-          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Build debug APK with AdMob test ads
         run: |
-          if [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Add KEYSTORE_PASSWORD and KEY_PASSWORD GitHub Actions secrets."
-            exit 1
-          fi
           chmod +x gradlew
-          ./gradlew clean assembleRelease --stacktrace
+          ./gradlew clean assembleDebug --stacktrace
 
-      - name: Verify APK and export Firebase signing fingerprint
-        env:
-          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        shell: bash
+      - name: Verify debug test APK
         run: |
-          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           "$AAPT" dump badging "$APK" | tee apk-details.txt
           grep -q "package: name='com.aistudio.simonwallet.kmpzqx'" apk-details.txt
           "$APKSIGNER" verify --verbose "$APK"
-          keytool -list -v -keystore "$RUNNER_TEMP/my-upload-key.jks" -storepass "$STORE_PASSWORD" -alias upload | awk '/SHA1:/{print "Firebase Android SHA-1: " $2; found=1} END{if (!found) exit 1}' | tee firebase-sha1.txt
           sha256sum "$APK" | tee apk-sha256.txt
-          echo "Verified APK: $APK"
+          echo "Verified DEBUG test APK: $APK"
 
-      - name: Upload verified APK and Firebase fingerprint
+      - name: Upload debug test APK
         uses: actions/upload-artifact@v4
         with:
-          name: simon-wallet-mi11-android13-apk
+          name: simon-wallet-mi11-debug-test-apk
           path: |
-            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/debug/*.apk
             apk-details.txt
             apk-sha256.txt
-            firebase-sha1.txt
           if-no-files-found: error
           retention-days: 30
