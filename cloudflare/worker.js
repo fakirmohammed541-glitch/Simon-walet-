@@ -194,16 +194,16 @@ async function creditReward(env, token, data) {
     const suffix = claimId.startsWith(expectedBase + "_") ? claimId.slice(expectedBase.length + 1) : "";
     const dailyId = /^\d{8}$/.test(suffix);
     if ((daily && !dailyId) || (!daily && claimId !== expectedBase)) throw new Error("Claim ID policy mismatch");
-    // The Android app must create this pending claim before showing the ad.
-    // Never mint a claim from an SSV callback alone.
-    if (!claimDoc) throw new Error("Pending ad claim does not exist");
-    if (
+    // Match the existing Firebase SSV handler: AdMob's signed callback is
+    // authoritative, so a missing client claim may be created atomically here.
+    // If the app already wrote a pending claim, every identity field must match.
+    if (claimDoc && (
       docField(claimDoc, "userId") !== userId ||
       docField(claimDoc, "adId") !== adId ||
       docField(claimDoc, "claimNonce") !== nonce ||
       docField(claimDoc, "adUnitId") !== configuredUnit ||
       docField(claimDoc, "status") !== "pending_verification"
-    ) throw new Error("Claim does not match callback");
+    )) throw new Error("Claim does not match callback");
     const configuredPoints = docField(adDoc, "rewardPoints");
     if (!Number.isSafeInteger(configuredPoints) || configuredPoints <= 0 || configuredPoints > 50000) {
       throw new Error("Invalid configured reward points");
@@ -217,8 +217,11 @@ async function creditReward(env, token, data) {
     writes.push({
       update: { name: claimName, fields: fields(claimFields) },
       updateMask: { fieldPaths: Object.keys(claimFields) },
-      updateTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }],
-      currentDocument: { exists: true }
+      updateTransforms: [
+        ...(!claimDoc ? [{ fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" }] : []),
+        { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }
+      ],
+      currentDocument: { exists: Boolean(claimDoc) }
     });
     if (balanceDoc) {
       writes.push({
