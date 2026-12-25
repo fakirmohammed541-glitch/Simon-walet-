@@ -61,6 +61,7 @@ import com.example.ui.auth.AuthScreen
 import com.example.ui.auth.attemptAutoSignIn
 import com.example.ui.auth.signOutUser
 import com.example.ui.screens.AccountDeletionScreen
+import com.example.ui.screens.GameScreen
 import com.example.ui.screens.AdminScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.PrivacyPolicyScreen
@@ -285,18 +286,7 @@ private fun AuthenticatedAppShell(
                     .widthIn(max = 640.dp)
             ) {
                 composable(Routes.HOME) {
-                    HomeScreen(
-                        strings = strings,
-                        balanceState = balanceState,
-                        tasksState = tasksState,
-                        transactionsState = transactionsState,
-                        isAdmin = isAdmin,
-                        onWatchVideoClick = { navController.navigate(Routes.WATCH_VIDEOS) },
-                        onOpenTasks = { navController.navigate(Routes.TASKS) },
-                        onOpenWallet = { navController.navigate(Routes.WALLET) },
-                        onOpenReferrals = { navController.navigate(Routes.REFERRALS) },
-                        onOpenAdmin = { navController.navigate(Routes.ADMIN) }
-                    )
+                    GameScreen()
                 }
 
                 composable(Routes.TASKS) {
